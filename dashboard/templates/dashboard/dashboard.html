@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Air Quality Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 30px 0;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.5rem;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 3fr;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .info-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+        
+        .info-panel h2 {
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .pollutant {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+        
+        .pollutant h3 {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        .level {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+        
+        .level-value {
+            height: 100%;
+            border-radius: 3px;
+        }
+        
+        .chart-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+        
+        .chart-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .chart-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .chart-btn:hover, .chart-btn.active {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        canvas {
+            width: 100% !important;
+            height: 400px !important;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-top: 40px;
+        }
+        
+        .data-range {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            text-align: center;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Air Quality Dashboard</h1>
+            <div class="subtitle">Visualizing pollution levels over time</div>
+        </header>
+        
+        <main>
+            <div class="dashboard">
+                <div class="info-panel">
+                    <h2>Current Levels</h2>
+                    <div class="pollutant">
+    <h3>PM2.5 <span>{{ latest.pm25|default:"0" }} μg/m³</span></h3>
+    <div class="level">
+        <div class="level-value" style="width: {{ latest.pm25|default:0|floatformat:0 }}%; background: #4cd137;"></div>
+    </div>
+</div>
+<div class="pollutant">
+    <h3>PM10 <span>{{ latest.pm10|default:"0" }} μg/m³</span></h3>
+    <div class="level">
+        <div class="level-value" style="width: {{ latest.pm10|default:0|floatformat:0 }}%; background: #e1b12c;"></div>
+    </div>
+</div>
+<div class="pollutant">
+    <h3>Ozone <span>{{ latest.ozone|default:"0" }} μg/m³</span></h3>
+    <div class="level">
+        <div class="level-value" style="width: {{ latest.ozone|default:0|floatformat:0 }}%; background: #e84118;"></div>
+    </div>
+</div>
+<div class="pollutant">
+    <h3>NO₂ <span>{{ latest.no2|default:"0" }} μg/m³</span></h3>
+    <div class="level">
+        <div class="level-value" style="width: {{ latest.no2|default:0|floatformat:0 }}%; background: #4cd137;"></div>
+    </div>
+</div>
+<div class="pollutant">
+    <h3>SO₂ <span>{{ latest.so2|default:"0" }} μg/m³</span></h3>
+    <div class="level">
+        <div class="level-value" style="width: {{ latest.so2|default:0|floatformat:0 }}%; background: #4cd137;"></div>
+    </div>
+</div>
+
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-controls">
+                        <button class="chart-btn active" data-pollutant="all">All Pollutants</button>
+                        <button class="chart-btn" data-pollutant="pm25">PM2.5</button>
+                        <button class="chart-btn" data-pollutant="pm10">PM10</button>
+                        <button class="chart-btn" data-pollutant="ozone">Ozone</button>
+                        <button class="chart-btn" data-pollutant="no2">NO₂</button>
+                        <button class="chart-btn" data-pollutant="so2">SO₂</button>
+                    </div>
+                    
+                    <canvas id="pollutionChart"></canvas>
+                    
+                    <div class="data-range">
+                        Data shown for the last 30 days
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+       <footer style="text-align: center; padding: 20px 0; font-size: 0.9rem; opacity: 0.8; margin-top: 40px; display: flex; justify-content: center; align-items: center;">
+    Built with Django + Chart.js | Air Quality Dashboard © 2025
+</footer>
+
+    </div>
+
+    <script>
+        // Generate sample data for the chart
+        function generateData(baseValue, variation, count) {
+            const data = [];
+            let value = baseValue;
+            
+            for (let i = 0; i < count; i++) {
+                value += (Math.random() - 0.5) * variation;
+                // Ensure values don't go below 0
+                data.push(Math.max(0, value));
+            }
+            
+            return data;
+        }
+        
+        //  dates for the last 30 days
+const recordsExist = {{ records_count|default:0 }};
+
+    const dates = recordsExist ? {{ dates|safe }} : Array.from({length:30}, (_,i)=>{
+        const d = new Date();
+        d.setDate(d.getDate()-29+i);
+        return d.toLocaleDateString('en-US', {month:'short', day:'numeric'});
+    });
+
+    const data = {
+        pm25: recordsExist ? {{ pm25|safe }} : generateData(15,8,30),
+        pm10: recordsExist ? {{ pm10|safe }} : generateData(30,12,30),
+        ozone: recordsExist ? {{ ozone|safe }} : generateData(85,20,30),
+        no2: recordsExist ? {{ no2|safe }} : generateData(25,10,30),
+        so2: recordsExist ? {{ so2|safe }} : generateData(10,5,30)
+    };
+        
+        // Chart configuration
+        const ctx = document.getElementById('pollutionChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: dates,
+                datasets: [
+                    {
+                        label: 'PM2.5',
+                        data: data.pm25,
+                        borderColor: '#4cd137',
+                        backgroundColor: 'rgba(76, 209, 55, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'PM10',
+                        data: data.pm10,
+                        borderColor: '#e1b12c',
+                        backgroundColor: 'rgba(225, 177, 44, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Ozone',
+                        data: data.ozone,
+                        borderColor: '#e84118',
+                        backgroundColor: 'rgba(232, 65, 24, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'NO₂',
+                        data: data.no2,
+                        borderColor: '#0097e6',
+                        backgroundColor: 'rgba(0, 151, 230, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'SO₂',
+                        data: data.so2,
+                        borderColor: '#8c7ae6',
+                        backgroundColor: 'rgba(140, 122, 230, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Pollution Levels Over Time (μg/m³)',
+                        font: {
+                            size: 16
+                        },
+                        color: '#fff'
+                    },
+                    legend: {
+                        labels: {
+                            color: '#fff'
+                        }
+                    },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: {
+                            color: '#fff'
+                        }
+                    },
+                    y: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.1)'
+                        },
+                        ticks: {
+                            color: '#fff'
+                        },
+                        beginAtZero: true
+                    }
+                },
+                interaction: {
+                    mode: 'nearest',
+                    axis: 'x',
+                    intersect: false
+                }
+            }
+        });
+        
+        // Add interactivity to chart buttons
+        document.querySelectorAll('.chart-btn').forEach(button => {
+            button.addEventListener('click', function() {
+                // Update active button
+                document.querySelectorAll('.chart-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                this.classList.add('active');
+                
+                const pollutant = this.dataset.pollutant;
+                
+                // Show/hide datasets based on selection
+                chart.data.datasets.forEach(dataset => {
+                    if (pollutant === 'all') {
+                        dataset.hidden = false;
+                    } else {
+                        dataset.hidden = (dataset.label.toLowerCase() !== pollutant);
+                    }
+                });
+                
+                chart.update();
+            });
+        });
+    </script>
+</body>
+</html>
